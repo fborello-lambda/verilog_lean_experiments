@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal heater_ctl.v
+chparam -set LIMIT 5 heater_ctl
+prep -top heater_ctl
+
+[files]
+../../projects/03_ring_lab/rtl/heater_ctl.v

@@ -15,7 +15,7 @@ CST     ?= $(ROOT)/common/boards/tangnano9k.cst
 BUILD   := build
 OPEN    ?= xdg-open
 WAVES   ?= gtkwave
-PNR      = --device $(DEVICE) --vopt family=$(FAMILY) --vopt cst=$(CST) --freq $(FREQ)
+PNR      = --device $(DEVICE) --vopt family=$(FAMILY) --vopt cst=$(CST) --freq $(FREQ) $(PNR_EXTRA)
 
 .PHONY: all bitstream prove formal sim flash flash-persist check clean view gui wave help
 all: check

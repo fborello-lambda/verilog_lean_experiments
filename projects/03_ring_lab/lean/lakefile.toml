@@ -1,0 +1,10 @@
+name = "ringlab"
+defaultTargets = ["Packet"]
+
+[[lean_lib]]
+name = "Packet"
+srcDir = "../../../common/lean"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"
