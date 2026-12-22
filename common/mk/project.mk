@@ -53,8 +53,12 @@ view: $(BUILD)/$(TOP).json
 	$(OPEN) $(BUILD)/placement.svg
 	$(OPEN) $(BUILD)/schematic.svg
 
-# Interactive place and route; press Pack, Place, Route in the toolbar.
+# Interactive place and route. The window starts with an empty chip: the GUI does not run the
+# flow by itself, and nextpnr crashes if given the already routed $(TOP)_pnr.json.
 gui: $(BUILD)/$(TOP).json
+	@echo "The chip starts empty. In the toolbar click, in order:"
+	@echo "  1. Pack (yellow box)  2. Place (gears)  3. Route (crossed arrows)"
+	@echo "Then zoom into the left side of the chip, where this design lands."
 	nextpnr-himbaechel --gui --json $< $(PNR)
 
 # Simulation waveforms.
