@@ -49,6 +49,7 @@ module tb;
         end
     end
 
+    integer i, fd;
     initial begin
         if ($test$plusargs("vcd")) begin $dumpfile("tb.vcd"); $dumpvars(0, tb); end
         repeat (20) @(posedge clk);
@@ -57,7 +58,14 @@ module tb;
         repeat (50) @(posedge clk);
         if (chip.enable !== 0 || led_n[5] !== 1) begin $display("FAIL: not idle"); $fatal(1); end
         $display("PASS: 1024 steps sent, input bits as expected (%0d ones)", ones / 2);
+        send("m");
+        send("g");
+        wait (packets == 4096);
+        repeat (50) @(posedge clk);
+        fd = $fopen("clocked.hex", "w");
+        for (i = 0; i < 1024; i = i + 1) $fdisplay(fd, "%h", chip.mem[i]);
+        $fclose(fd);
         $finish;
     end
-    initial begin #100_000_000; $display("FAIL: timeout"); $fatal(1); end
+    initial begin #200_000_000; $display("FAIL: timeout"); $fatal(1); end
 endmodule

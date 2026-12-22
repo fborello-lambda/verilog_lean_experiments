@@ -2,8 +2,10 @@
 // Physical reservoir on the serial port. Commands:
 //   g  run 1024 steps with random input bits, then send them all
 //   h  cycle the step length: 2, 4, 16 or 64 clock cycles
+//   m  switch between the loops and the clocked version of the same wiring, which
+//      updates every node exactly once per step
 // Two packets of kind 6 per step: index 0 = state[23:0], index 1 = state[31:24];
-// flags bit 0 is the input bit of that step, bits 2:1 the step length setting.
+// flags bit 0 is the input bit of that step, bits 2:1 the step length setting, bit 3 the mode.
 module top #(parameter DIV = 234) (
     input  wire       clk,
     input  wire       btn_rst_n,
@@ -29,6 +31,10 @@ module top #(parameter DIV = 234) (
     reg [9:0]  step = 0;
     reg [15:0] lfsr = 16'hACE1;
     reg        enable = 0, u = 0;
+    reg        clocked = 0;
+    reg [31:0] held = 0;  // node values in clocked mode
+    wire [31:0] next;
+    nodes_step u_step (.u(u), .f(held), .next(next));
 
     wire [6:0] last_wait = speed == 0 ? 7'd1 : speed == 1 ? 7'd3 : speed == 2 ? 7'd15 : 7'd63;
 
@@ -46,7 +52,7 @@ module top #(parameter DIV = 234) (
     reg [32:0] word = 0;
     wire       record = state == RUN && wait_cnt == last_wait;
     always @(posedge clk) begin
-        if (record) mem[step] <= {u, sampled};
+        if (record) mem[step] <= {u, clocked ? next : sampled};
         word <= mem[step];
     end
 
@@ -55,11 +61,14 @@ module top #(parameter DIV = 234) (
 
     always @(posedge clk) begin
         if (rst) begin
-            state <= IDLE; enable <= 0; u <= 0; speed <= 1;
+            state <= IDLE; enable <= 0; u <= 0; speed <= 1; clocked <= 0;
         end else case (state)
             IDLE: if (cmd_valid) begin
                 if (cmd == "h") speed <= speed + 1'b1;
-                if (cmd == "g") begin state <= WARM; enable <= 1; step <= 0; wait_cnt <= 0; end
+                if (cmd == "m") clocked <= !clocked;
+                if (cmd == "g") begin
+                    state <= WARM; enable <= !clocked; step <= 0; wait_cnt <= 0; held <= 0;
+                end
             end
             WARM: begin
                 wait_cnt <= wait_cnt + 1'b1;
@@ -69,6 +78,7 @@ module top #(parameter DIV = 234) (
                 wait_cnt <= wait_cnt + 1'b1;
                 if (wait_cnt == last_wait) begin
                     wait_cnt <= 0;
+                    held <= next;
                     lfsr <= {lfsr[14:0], lfsr[15] ^ lfsr[13] ^ lfsr[12] ^ lfsr[10]};
                     u <= lfsr[15];
                     step <= step + 1'b1;
@@ -88,7 +98,7 @@ module top #(parameter DIV = 234) (
     wire [23:0] value = state == HIGH ? {16'd0, word[31:24]} : word[23:0];
     packet #(.DIV(DIV)) u_packet (
         .clk(clk), .rst(rst), .send(send), .kind(8'd6), .index({7'd0, state == HIGH}),
-        .flags({5'd0, speed, word[32]}), .value(value), .busy(sending), .tx(uart_tx));
+        .flags({4'd0, clocked, speed, word[32]}), .value(value), .busy(sending), .tx(uart_tx));
 
-    assign led_n = ~{state != IDLE, enable, 2'b00, speed};
+    assign led_n = ~{state != IDLE, enable, 1'b0, clocked, speed};
 endmodule

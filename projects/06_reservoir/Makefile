@@ -29,3 +29,4 @@ timing: $(BUILD)/$(TOP)_pnr.json
 sim: | $(BUILD)
 	iverilog -g2012 -DSIM -o $(BUILD)/tb.vvp tb/tb.v $(SRCS)
 	cd $(BUILD) && vvp -N tb.vvp $(if $(WAVES),+vcd)
+	$(PY) host/reservoir.py --check $(BUILD)/clocked.hex

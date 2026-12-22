@@ -6,8 +6,13 @@ and measures how much of the input's past the chip "remembers".
 
 ```sh
 make check && make flash
-make run       # buttons: run again, next step length
+make run       # buttons: loops / clocked, run again, next step length
 ```
+
+**loops / clocked** switches to the same random wiring with a register on every node, updated
+once per step. The loops run about a hundred updates during one step, so an input is scrambled
+almost at once. The clocked version moves it one node per step and remembers for a few steps
+more. It is digital and repeatable, and `make check` compares it with a model in Python.
 
 This is an experiment, and it may show very little: if the loops are chaotic the state is
 noise and accuracy stays near guessing for every delay. Delay 0 and 1 above chance means the

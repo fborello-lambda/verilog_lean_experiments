@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Writes rtl/nodes.v: 32 unclocked LUTs wired at random. The seed fixes the circuit."""
+"""Writes rtl/nodes.v: 32 unclocked LUTs wired at random. The seed fixes the circuit.
+
+The same wiring is also written as `nodes_step`, one update at a time, for the clocked mode."""
 import random
 from pathlib import Path
 
@@ -10,6 +12,11 @@ lines = [
     "// Nodes 0-7 see the input bit; the others see `enable` and are quiet without it.",
     "`default_nettype none",
     "module nodes (input wire u, input wire enable, output wire [31:0] f);",
+]
+step = [
+    "",
+    "// One update of the same circuit with `enable` high.",
+    "module nodes_step (input wire u, input wire [31:0] f, output wire [31:0] next);",
 ]
 for i in range(N):
     driven = i < INPUTS
@@ -24,7 +31,11 @@ for i in range(N):
     else:
         init = rng.randrange(1, 255) << 8    # output 0 whenever enable is 0
         last = "enable"
+    third = "u" if driven else "1'b1"
+    step.append(f"    localparam [15:0] T{i} = 16'h{init:04x};")
+    step.append(f"    assign next[{i}] = T{i}[{{{third}, f[{i2}], f[{i1}], f[{i0}]}}];")
     lines.append(f"    node #(.INIT(16'h{init:04x})) n{i} "
                  f"(.i0(f[{i0}]), .i1(f[{i1}]), .i2(f[{i2}]), .i3({last}), .f(f[{i}]));")
 lines.append("endmodule")
-Path(__file__).with_name("rtl").joinpath("nodes.v").write_text("\n".join(lines) + "\n")
+step.append("endmodule")
+Path(__file__).with_name("rtl").joinpath("nodes.v").write_text("\n".join(lines + step) + "\n")
