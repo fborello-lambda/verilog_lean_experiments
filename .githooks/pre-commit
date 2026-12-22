@@ -19,7 +19,7 @@ big=$(git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -I{} sh -c 
 
 GITLEAKS=$(command -v gitleaks || echo "$HOME/.local/bin/gitleaks")
 if [ -x "$GITLEAKS" ]; then
-    "$GITLEAKS" git --pre-commit --staged --redact --no-banner . || fail=1
+    "$GITLEAKS" git --pre-commit --staged --redact --no-banner --log-level warn . || fail=1
 else
     echo "hook: gitleaks not found, run tools/setup.sh"; fail=1
 fi
