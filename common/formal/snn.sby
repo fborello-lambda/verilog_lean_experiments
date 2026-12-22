@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 6
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal snn.v
+prep -top snn
+memory_map
+
+[files]
+../../projects/04_snn/rtl/snn.v

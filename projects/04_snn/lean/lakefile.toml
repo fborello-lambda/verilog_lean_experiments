@@ -1,0 +1,9 @@
+name = "snn"
+defaultTargets = ["Snn"]
+
+[[lean_lib]]
+name = "Snn"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

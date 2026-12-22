@@ -16,6 +16,26 @@ output; `make distclean` also removes `.tools/`.
 
 Inside a project, `make help` lists the targets, including `view`, `gui` and `wave`.
 
+## Projects
+
+| Project | What you see | Run after `make flash` |
+| --- | --- | --- |
+| `01_gray_blinky` | Gray code on the LEDs | |
+| `02_uart` | The count on the serial port | `make monitor` |
+| `03_calc` | A calculator over serial | `make repl` |
+| `03_ring_lab` | Ring oscillators: thermometer, thermal camera, speed map, PUF, TRNG, droop scope, covert channel, aging | `make lab VIEW=camera` |
+| `04_snn` | 64 spiking neurons, live raster | `make raster` |
+| `05_stochastic` | Multiplication with random bit streams | `make plot` |
+| `06_reservoir` | Unclocked random logic as a reservoir computer | `make run` |
+
+Not built yet, from the idea list: metastability, time-to-digital converter, overclock margin
+map, fault and side-channel labs, trojan detector, infusion pump controller, ML-KEM NTT.
+
+Only one program can use the serial port: close the viewer of one project before flashing
+the next.
+
+## Layout
+
 | Path | Contents |
 | --- | --- |
 | `common/` | Reusable Verilog, board constraints, formal jobs, shared make rules |

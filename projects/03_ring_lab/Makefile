@@ -23,7 +23,7 @@ lab:
 check: timing
 timing: $(BUILD)/$(TOP)_pnr.json
 	! grep -E 'FAIL at' $(BUILD)/nextpnr.log
-	@python3 -I host/check_timing.py $(BUILD)/nextpnr.log
+	@python3 -I $(ROOT)/common/host/check_timing.py $(BUILD)/nextpnr.log
 
 formal: | $(BUILD)
 	cd ../../common/formal && sby -f --prefix $(CURDIR)/$(BUILD)/formal heater_ctl.sby

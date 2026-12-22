@@ -1,0 +1,22 @@
+# 06: Reservoir computer
+
+32 lookup tables wired at random with no clock, so they chase each other as fast as the
+silicon allows. An input bit disturbs them; the laptop fits a linear readout on their state
+and measures how much of the input's past the chip "remembers".
+
+```sh
+make check && make flash
+make run       # buttons: run again, next step length
+```
+
+This is an experiment, and it may show very little: if the loops are chaotic the state is
+noise and accuracy stays near guessing for every delay. Delay 0 and 1 above chance means the
+chip is computing something. Try the different step lengths.
+
+Simulation checks only the serial protocol. The behaviour of the loops depends on the chip's
+analog delays and is not modelled or proved. `gen.py` writes the random wiring
+(`rtl/nodes.v`); change its seed for another circuit.
+
+The build prints a "FAIL at 27.00 MHz" warning for the real design: the slow path runs round
+the loops, which have no meaningful delay. `make check` times the clocked logic on a second
+netlist with registers in place of the loops.

@@ -1,0 +1,9 @@
+name = "stoch"
+defaultTargets = ["Stoch"]
+
+[[lean_lib]]
+name = "Stoch"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"
