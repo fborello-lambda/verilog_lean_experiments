@@ -1,0 +1,5 @@
+name = "GrayBlinky"
+defaultTargets = ["GrayBlinky"]
+
+[[lean_lib]]
+name = "GrayBlinky"
