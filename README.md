@@ -27,6 +27,7 @@ Inside a project, `make help` lists the targets, including `view`, `gui` and `wa
 | `04_snn` | 64 spiking neurons, live raster | `make raster` |
 | `05_stochastic` | Multiplication with random bit streams | `make plot` |
 | `06_reservoir` | Unclocked random logic as a reservoir computer | `make run` |
+| `07_touch` | Touch and proximity on a header pin | `make plot` |
 
 Not built yet, from the idea list: metastability, time-to-digital converter, overclock margin
 map, fault and side-channel labs, trojan detector, infusion pump controller, ML-KEM NTT.

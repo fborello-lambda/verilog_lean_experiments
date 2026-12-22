@@ -1,0 +1,9 @@
+name = "touch"
+defaultTargets = ["Touch"]
+
+[[lean_lib]]
+name = "Touch"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

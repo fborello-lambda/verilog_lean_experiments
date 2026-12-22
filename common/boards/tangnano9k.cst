@@ -27,3 +27,7 @@ IO_PORT "uart_rx" IO_TYPE=LVCMOS33 PULL_MODE=UP;
 // Second button (S2).
 IO_LOC "btn_heat_n" 3;
 IO_PORT "btn_heat_n" IO_TYPE=LVCMOS18 PULL_MODE=UP;
+
+// Touch pad: a bare header pin, or a wire from it to a piece of foil.
+IO_LOC "pad" 25;
+IO_PORT "pad" IO_TYPE=LVCMOS33 PULL_MODE=UP;
