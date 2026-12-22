@@ -1,6 +1,6 @@
 TOP  := top
 BUILD := build
-SRCS  = rtl/top.v rtl/measure.v rtl/heater_ctl.v \
+SRCS  = rtl/top.v $(ROOT)/common/rtl/measure.v rtl/heater_ctl.v \
         $(addprefix ../../common/rtl/,sync2.v uart_tx.v uart_rx.v packet.v) $(BUILD)/ring.v
 # The ring oscillators are combinational loops on purpose.
 # The ring signals also reach a synchronizer, where hold time has no meaning. nextpnr cannot
@@ -12,8 +12,8 @@ include ../../common/mk/project.mk
 PY := $(ROOT)/.tools/venv/bin/python
 VIEW ?= camera
 
-$(BUILD)/ring.v: gen.py | $(BUILD)
-	python3 -I gen.py > $@
+$(BUILD)/ring.v: $(ROOT)/common/gen/rings.py | $(BUILD)
+	python3 -I $(ROOT)/common/gen/rings.py > $@
 
 # Live viewers; see README.md. Example: make lab VIEW=speed
 lab:
@@ -35,7 +35,7 @@ $(BUILD)/packets.hex: ../../common/lean/Packet.lean lean/Vectors.lean | $(BUILD)
 	cd lean && lake exe vectors > ../$@
 
 sim: $(BUILD)/packets.hex $(BUILD)/$(TOP).json
-	iverilog -g2012 -o $(BUILD)/tb.vvp tb/tb.v tb/ring_stub.v rtl/top.v rtl/measure.v rtl/heater_ctl.v \
+	iverilog -g2012 -o $(BUILD)/tb.vvp tb/tb.v tb/ring_stub.v rtl/top.v $(ROOT)/common/rtl/measure.v rtl/heater_ctl.v \
 	    $(addprefix ../../common/rtl/,sync2.v uart_tx.v uart_rx.v packet.v)
 	cd $(BUILD) && vvp -N tb.vvp $(if $(WAVES),+vcd)
 	$(PY) host/test_host.py $(BUILD)/packets.hex

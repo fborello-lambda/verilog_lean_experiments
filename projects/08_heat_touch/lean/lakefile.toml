@@ -1,0 +1,9 @@
+name = "heat"
+defaultTargets = ["Filter"]
+
+[[lean_lib]]
+name = "Filter"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"

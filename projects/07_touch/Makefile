@@ -1,6 +1,6 @@
 TOP  := top
 BUILD := build
-SRCS := rtl/top.v rtl/capsense.v rtl/level.v \
+SRCS := rtl/top.v rtl/capsense.v ../../common/rtl/level.v \
         $(addprefix ../../common/rtl/,sync2.v uart_tx.v uart_rx.v packet.v)
 
 include ../../common/mk/project.mk

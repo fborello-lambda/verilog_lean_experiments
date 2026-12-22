@@ -1,5 +1,5 @@
 `default_nettype none
-// How many LEDs a reading lights. The model is lean/Touch.lean.
+// How many LEDs a reading lights. The model is projects/07_touch/lean/Touch.lean.
 module level (
     input  wire [19:0] baseline,
     input  wire [19:0] count,
