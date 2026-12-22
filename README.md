@@ -36,6 +36,21 @@ map, fault and side-channel labs, trojan detector, infusion pump controller, ML-
 Only one program can use the serial port: close the viewer of one project before flashing
 the next.
 
+## Placement maps
+
+Where the tools put each design on the chip, one square per logic tile, coloured by module.
+Redraw one with `make placement` inside the project after changing it.
+
+[01](projects/01_gray_blinky/placement.png) ·
+[02](projects/02_uart/placement.png) ·
+[03 calc](projects/03_calc/placement.png) ·
+[03 ring lab](projects/03_ring_lab/placement.png) ·
+[04](projects/04_snn/placement.png) ·
+[05](projects/05_stochastic/placement.png) ·
+[06](projects/06_reservoir/placement.png) ·
+[07](projects/07_touch/placement.png) ·
+[08](projects/08_heat_touch/placement.png)
+
 ## Layout
 
 | Path | Contents |

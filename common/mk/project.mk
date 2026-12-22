@@ -17,7 +17,7 @@ OPEN    ?= xdg-open
 WAVES   ?= gtkwave
 PNR      = --device $(DEVICE) --vopt family=$(FAMILY) --vopt cst=$(CST) --freq $(FREQ) $(PNR_EXTRA)
 
-.PHONY: all bitstream prove formal sim flash flash-persist check clean view gui wave help
+.PHONY: all bitstream prove formal sim flash flash-persist check clean view gui wave help placement
 all: check
 
 bitstream: $(BUILD)/$(TOP).fs
@@ -55,6 +55,10 @@ view: $(BUILD)/$(TOP).json
 
 # Interactive place and route. The window starts with an empty chip: the GUI does not run the
 # flow by itself, and nextpnr crashes if given the already routed $(TOP)_pnr.json.
+# Committed picture of the placement; run again after changing the design.
+placement: $(BUILD)/$(TOP)_pnr.json
+	$(ROOT)/.tools/venv/bin/python $(ROOT)/tools/placement.py $< placement.png $(notdir $(CURDIR))
+
 gui: $(BUILD)/$(TOP).json
 	@echo "The chip starts empty. In the toolbar click, in order:"
 	@echo "  1. Pack (yellow box)  2. Place (gears)  3. Route (crossed arrows)"
@@ -70,6 +74,7 @@ help:
 	@echo "check       proofs, simulation, bitstream"
 	@echo "flash       load into SRAM"
 	@echo "view        placement and schematic pictures"
+	@echo "placement   redraw the committed placement.png"
 	@echo "gui         interactive place and route"
 	@echo "wave        simulation waveforms"
 	@echo "clean       remove build output"
