@@ -1,7 +1,10 @@
 """Print the board's lines and check that each is well formed and follows the previous one."""
 
 import argparse
+import errno
+import os
 import sys
+from pathlib import Path
 
 import serial
 
@@ -17,6 +20,29 @@ def parse(raw: bytes) -> int | None:
     return value if 0 <= value < 64 and raw == f"{value:02d} {value:06b}\r\n".encode() else None
 
 
+def holders(port: str) -> list[str]:
+    """Describe the processes of this user that have the port open."""
+    device, found = os.path.realpath(port), []
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            if any(os.path.realpath(fd) == device for fd in (proc / "fd").iterdir()):
+                command = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode().strip()
+                found.append(f"PID {proc.name}: {command}")
+        except OSError:
+            continue  # exited, or belongs to another user
+    return found
+
+
+def open_port(path: str) -> serial.Serial:
+    try:
+        return serial.Serial(path, 115200, timeout=2)
+    except serial.SerialException as error:
+        if error.errno == errno.EBUSY:
+            lines = "".join(f"\n  {h}" for h in holders(path))
+            sys.exit(f"{path} is in use by:{lines}\nClose it (kill <PID>) and try again.")
+        sys.exit(f"cannot open {path}: is the board plugged in? ({error})")
+
+
 def main() -> int:
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("--port", default=PORT)
@@ -24,13 +50,13 @@ def main() -> int:
     opts = args.parse_args()
 
     previous, seen, bad = None, 0, 0
-    with serial.Serial(opts.port, 115200, timeout=2) as port:
+    with open_port(opts.port) as port:
         port.reset_input_buffer()
         port.readline()  # probably a partial line
         while opts.count == 0 or seen < opts.count:
             raw = port.readline()
             if not raw:
-                print("no data for 2 s", file=sys.stderr)
+                print("no data for 2 s: unplugging clears the design, so run `make flash`", file=sys.stderr)
                 return 1
             value = parse(raw)
             note = ""
