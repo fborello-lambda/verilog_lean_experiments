@@ -6,6 +6,8 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 pass=0; fail=0
 at='@'
+# The throwaway repos have no .tools/, so point the hook at ours.
+export GITLEAKS="$root/.tools/bin/gitleaks"
 
 try() { # expected(ok|block) name file content message
     rm -rf "$tmp/r"; git init -q "$tmp/r"

@@ -17,7 +17,8 @@ git diff --cached -U0 --no-color --no-ext-diff --text --diff-filter=ACMR \
 big=$(git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -I{} sh -c '[ "$(git cat-file -s ":{}")" -gt 1048576 ] && echo "{}"')
 [ -n "$big" ] && { echo "hook: files over 1 MiB:"; echo "$big"; fail=1; }
 
-GITLEAKS=$(command -v gitleaks || echo "$HOME/.local/bin/gitleaks")
+GITLEAKS=${GITLEAKS:-$HOOK_DIR/../.tools/bin/gitleaks}
+[ -x "$GITLEAKS" ] || GITLEAKS=$(command -v gitleaks)
 if [ -x "$GITLEAKS" ]; then
     "$GITLEAKS" git --pre-commit --staged --redact --no-banner --log-level warn . || fail=1
 else

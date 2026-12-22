@@ -13,6 +13,11 @@ module tb;
 
     always #5 clk = !clk;
 
+    initial if ($test$plusargs("vcd")) begin
+        $dumpfile("build/tb.vcd");
+        $dumpvars(0, tb);
+    end
+
     initial begin
         $readmemh("build/expected.hex", expected);
         // The synchronizer starts low, so the design begins in reset.

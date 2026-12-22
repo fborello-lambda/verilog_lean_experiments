@@ -15,8 +15,10 @@ symlink to this file; edit this one.
 ## Commands
 
 Run inside a project: `make check` (proofs, simulation, bitstream), `make flash`
-(SRAM), `make flash-persist` (SPI flash), `make clean`. From the root:
-`tests/hooks.sh` after touching `.githooks/`.
+(SRAM), `make flash-persist` (SPI flash), `make view` / `gui` / `wave` (pictures,
+place-and-route window, waveforms), `make clean`. From the root: `make setup`,
+`make check` (hooks and all projects), `make distclean`, `tests/hooks.sh` after touching
+`.githooks/`. Tools live in `.tools/`; versions are pinned in `tools/setup.sh`.
 
 ## How to work
 
