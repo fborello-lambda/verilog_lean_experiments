@@ -1,0 +1,10 @@
+build/
+.lake/
+.venv/
+__pycache__/
+*.vcd
+*.fs
+.env
+.env.*
+.githooks/denylist.local
+.claude/settings.local.json

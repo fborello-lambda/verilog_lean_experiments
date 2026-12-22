@@ -1,0 +1,28 @@
+#!/bin/sh
+# Blocks secrets and personal information in staged changes.
+. "$(dirname "$0")/lib.sh"
+fail=0
+
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$files" ] && exit 0
+
+bad_names=$(printf '%s\n' "$files" | grep -E '(^|/)(\.env(\..*)?|.*\.(pem|key|p12|pfx)|id_(rsa|ed25519|ecdsa)|\.netrc|credentials[^/]*|settings\.local\.json|denylist\.local)$')
+[ -n "$bad_names" ] && { echo "hook: sensitive file staged:"; echo "$bad_names"; fail=1; }
+
+printf '%s\n' "$files" | scan_text "file names" || fail=1
+# Only added lines; -U0 keeps untouched context out.
+git diff --cached -U0 --no-color --no-ext-diff --text --diff-filter=ACMR \
+    | grep -E '^\+' | grep -vE '^\+\+\+ ' | scan_text "staged changes" || fail=1
+
+big=$(git diff --cached --name-only --diff-filter=ACMR -z | xargs -0 -I{} sh -c '[ "$(git cat-file -s ":{}")" -gt 1048576 ] && echo "{}"')
+[ -n "$big" ] && { echo "hook: files over 1 MiB:"; echo "$big"; fail=1; }
+
+GITLEAKS=$(command -v gitleaks || echo "$HOME/.local/bin/gitleaks")
+if [ -x "$GITLEAKS" ]; then
+    "$GITLEAKS" git --pre-commit --staged --redact --no-banner . || fail=1
+else
+    echo "hook: gitleaks not found, run tools/setup.sh"; fail=1
+fi
+
+[ $fail -ne 0 ] && echo "hook: commit blocked"
+exit $fail
