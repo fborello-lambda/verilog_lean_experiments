@@ -29,6 +29,7 @@ Inside a project, `make help` lists the targets, including `view`, `gui` and `wa
 | `06_reservoir` | Unclocked random logic as a reservoir computer | `make run` |
 | `07_touch` | Touch and proximity on a header pin | `make plot` |
 | `08_heat_touch` | The chip itself as a button, by temperature | `make plot` |
+| `09_mandelbrot` | The Mandelbrot set, computed on the chip, with zoom | `make explore` |
 
 Not built yet, from the idea list: metastability, time-to-digital converter, overclock margin
 map, fault and side-channel labs, trojan detector, infusion pump controller, ML-KEM NTT.
@@ -49,7 +50,8 @@ Redraw one with `make placement` inside the project after changing it.
 [05](projects/05_stochastic/placement.png) ·
 [06](projects/06_reservoir/placement.png) ·
 [07](projects/07_touch/placement.png) ·
-[08](projects/08_heat_touch/placement.png)
+[08](projects/08_heat_touch/placement.png) ·
+[09](projects/09_mandelbrot/placement.png)
 
 ## Layout
 

@@ -1,0 +1,14 @@
+[options]
+mode bmc
+depth 10
+
+[engines]
+smtbmc yices
+
+[script]
+read -formal mul.v check.v
+prep -top mul_check
+
+[files]
+mul.v ../rtl/mul.v
+check.v mul.v

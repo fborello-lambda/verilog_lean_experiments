@@ -1,0 +1,9 @@
+name = "mandel"
+defaultTargets = ["Mandel"]
+
+[[lean_lib]]
+name = "Mandel"
+
+[[lean_exe]]
+name = "vectors"
+root = "Vectors"
