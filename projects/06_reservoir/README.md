@@ -14,6 +14,9 @@ once per step. The loops run about a hundred updates during one step, so an inpu
 almost at once. The clocked version moves it one node per step and remembers for a few steps
 more. It is digital and repeatable, and `make check` compares it with a model in Python.
 
+Result on the board: the loops remember about one step at best, so it is a poor memory. See
+[RESULTS.md](../../RESULTS.md).
+
 This is an experiment, and it may show very little: if the loops are chaotic the state is
 noise and accuracy stays near guessing for every delay. Delay 0 and 1 above chance means the
 chip is computing something. Try the different step lengths.

@@ -14,6 +14,8 @@ else is downloaded into `.tools/` (several GB) and checked against pinned SHA-25
 except the Lean toolchain, which `elan` downloads itself. `make clean` removes build
 output; `make distclean` also removes `.tools/`.
 
+What has been seen working on the board, and what is left, is in [RESULTS.md](RESULTS.md).
+
 Inside a project, `make help` lists the targets, including `view`, `gui` and `wave`.
 
 ## Projects

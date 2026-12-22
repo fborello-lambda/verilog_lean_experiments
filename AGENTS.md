@@ -4,6 +4,8 @@ FPGA experiments on a Sipeed Tang Nano 9K (GW1NR-LV9QN88PC6/I5, 27 MHz crystal,
 8640 LUT4, 6480 FF, 26 BRAM, 20 multipliers, no external sensors). `CLAUDE.md` is a
 symlink to this file; edit this one.
 
+Hardware status is in `RESULTS.md`; update it when something is seen on the board.
+
 ## Layout
 
 - `common/rtl/` reusable modules, one per file, file named after the module
@@ -44,6 +46,12 @@ place-and-route window, waveforms), `make clean`. From the root: `make setup`,
 - Meet timing at 27 MHz; read `build/nextpnr.log` and `build/yosys.log` warnings.
 - Ring oscillators need instantiated LUT primitives with `keep`; confirm in the
   netlist that the loop survived.
+
+## Tool limits
+
+- Ring oscillators and other loops: `PNR_EXTRA := --ignore-loops --timing-allow-fail`, then
+  check the timing log so only the expected violations are accepted (see `03_ring_lab`).
+- `nextpnr --gui` crashes on loading a routed design; `make gui` starts unplaced.
 
 ## Hardware safety
 
