@@ -1,0 +1,13 @@
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal gray_counter.v
+prep -top gray_counter
+
+[files]
+../rtl/gray_counter.v
