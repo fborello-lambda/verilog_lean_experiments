@@ -1,14 +1,11 @@
 """Print the board's lines and check that each is well formed and follows the previous one."""
 
 import argparse
-import errno
-import os
 import sys
 from pathlib import Path
 
-import serial
-
-PORT = "/dev/serial/by-id/usb-SIPEED_JTAG_Debugger_FactoryAIOT_Pro-if01-port0"
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "common" / "host"))
+from serialport import DEFAULT_PORT, open_port  # noqa: E402
 
 
 def parse(raw: bytes) -> int | None:
@@ -20,32 +17,9 @@ def parse(raw: bytes) -> int | None:
     return value if 0 <= value < 64 and raw == f"{value:02d} {value:06b}\r\n".encode() else None
 
 
-def holders(port: str) -> list[str]:
-    """Describe the processes of this user that have the port open."""
-    device, found = os.path.realpath(port), []
-    for proc in Path("/proc").glob("[0-9]*"):
-        try:
-            if any(os.path.realpath(fd) == device for fd in (proc / "fd").iterdir()):
-                command = (proc / "cmdline").read_bytes().replace(b"\0", b" ").decode().strip()
-                found.append(f"PID {proc.name}: {command}")
-        except OSError:
-            continue  # exited, or belongs to another user
-    return found
-
-
-def open_port(path: str) -> serial.Serial:
-    try:
-        return serial.Serial(path, 115200, timeout=2)
-    except serial.SerialException as error:
-        if error.errno == errno.EBUSY:
-            lines = "".join(f"\n  {h}" for h in holders(path))
-            sys.exit(f"{path} is in use by:{lines}\nClose it (kill <PID>) and try again.")
-        sys.exit(f"cannot open {path}: is the board plugged in? ({error})")
-
-
 def main() -> int:
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("--port", default=PORT)
+    args.add_argument("--port", default=DEFAULT_PORT)
     args.add_argument("--count", type=int, default=0, help="stop after this many lines")
     opts = args.parse_args()
 
