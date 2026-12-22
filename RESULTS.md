@@ -15,8 +15,8 @@ What was built in the first session and what the board has shown. All projects p
 | `05_stochastic` | Viewer opened, no result written down |
 | `06_reservoir` | Loop mode measured (below); clocked mode not reported |
 | `07_touch` | Not reported |
-| `08_heat_touch` | Not reported |
-| `09_mandelbrot` | Not run |
+| `08_heat_touch` | Run, no result written down |
+| `09_mandelbrot` | Run, no result written down |
 
 ## Reservoir computer
 
@@ -38,8 +38,7 @@ Conclusion: as a memory, this reservoir is poor.
 ## To do next
 
 - Record results for the projects above, starting with the ring speed view
-  (`make lab VIEW=speed`), then heat and pin touch.
-- Run the Mandelbrot explorer.
+  (`make lab VIEW=speed`), then the heat button and pin touch.
 - Reservoir, only if wanted: slower loops (LUT chains on each link), or clocked wiring that
   passes bits along.
 - Ideas not built: metastability, time-to-digital converter, overclock margin map, fault and
