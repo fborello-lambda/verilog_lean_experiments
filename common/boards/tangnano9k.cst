@@ -17,3 +17,7 @@ IO_PORT "led_n[2]" IO_TYPE=LVCMOS18;
 IO_PORT "led_n[3]" IO_TYPE=LVCMOS18;
 IO_PORT "led_n[4]" IO_TYPE=LVCMOS18;
 IO_PORT "led_n[5]" IO_TYPE=LVCMOS18;
+
+// USB serial through the on-board debugger (second ttyUSB port).
+IO_LOC "uart_tx" 17;
+IO_PORT "uart_tx" IO_TYPE=LVCMOS33;

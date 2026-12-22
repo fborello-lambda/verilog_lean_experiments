@@ -14,4 +14,5 @@ make flash   # load into SRAM (lost at power off)
 | The RTL counter flips one bit per enabled step, holds otherwise, resets to 0 | SymbiYosys k-induction, on the Verilog | `../../common/rtl/gray_counter.v` |
 | The LEDs follow the Lean model for two periods | Icarus simulation | `tb/tb.v` |
 
-Not checked: pin assignments and behaviour on the physical board.
+On the board (2026-12-22): one LED changes per step, the pattern repeats as described and
+S1 resets it. That was checked by eye, not measured.

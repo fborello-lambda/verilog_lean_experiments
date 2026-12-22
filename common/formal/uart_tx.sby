@@ -1,0 +1,14 @@
+[options]
+mode prove
+depth 4
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal uart_tx.v
+chparam -set DIV 3 uart_tx
+prep -top uart_tx
+
+[files]
+../rtl/uart_tx.v

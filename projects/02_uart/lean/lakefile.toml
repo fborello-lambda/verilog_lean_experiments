@@ -1,0 +1,5 @@
+name = "UartReport"
+defaultTargets = ["UartReport"]
+
+[[lean_lib]]
+name = "UartReport"
