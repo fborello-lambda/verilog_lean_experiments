@@ -1,0 +1,462 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{booktabs,tabularx,longtable,array}
+\usepackage{enumitem}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\setlist{nosep,leftmargin=*}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\est}{\textsuperscript{e}}
+\newcommand{\fits}{\textcolor{green!45!black}{\textbf{Fits}}}
+\newcommand{\tight}{\textcolor{orange!80!black}{\textbf{Tight}}}
+\newcommand{\nofit}{\textcolor{red!70!black}{\textbf{No}}}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+\title{On-Chip Physics, Computing, Health and Security:\\Project Ideas for the Sipeed Tang Nano 9K}
+\author{}
+\date{22 December 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Summary}
+
+\textbf{For today's 4-hour session, build the Die Thermal Camera in its small version:}
+16 ring oscillators (ROs) and one heater block switched by a button, with readings sent over
+USB serial and plotted live on the laptop. You will see the chip warm up where the heater
+sits. It uses only the board, needs about 300 LUTs\est, and grows later into the full HDMI
+heat map, the chip fingerprint and the side-channel lab. If the ring oscillators fight you in
+the first hour, switch to the spiking neural network, which is pure logic and has no physics risk.
+
+\begin{itemize}
+  \item Section~\ref{sec:fourh} rates every idea for the 4-hour window and names the fastest toolchain.
+  \item Section~\ref{sec:block} explains the ring-oscillator sensor and its hard parts.
+  \item Sections~\ref{sec:old} and~\ref{sec:new} cover the on-chip physics ideas;
+        Section~\ref{sec:beyond} adds four ideas beyond sensing.
+  \item Section~\ref{sec:context} is context only: where FPGAs are used in industry today.
+  \item Sections~\ref{sec:health} and~\ref{sec:sec} give healthcare and security projects that
+        run on this board alone, each marked \emph{real} or \emph{simulated}.
+  \item Section~\ref{sec:plan} gives the build order.
+\end{itemize}
+
+Numbers marked \est{} are estimates, not measurements. Everything else is cited.
+
+\section{What the board has, and nothing else}
+
+Every idea is limited to the Tang Nano 9K itself
+(\href{https://wiki.sipeed.com/hardware/en/tang/Tang-Nano-9K/Nano-9K.html}{Sipeed wiki}).
+Outside data arrives from the laptop over USB serial and is called \emph{simulated}.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Resource & Amount and use \\
+\midrule
+Logic & 8{,}640 LUT4, 6{,}480 flip-flops \\
+Block RAM & 26 blocks of 18 Kbit (468 Kbit, about 52 KB usable) \\
+Multipliers & 20 of $18\times18$ \\
+Clocks & 27 MHz crystal, 2 PLLs \\
+Memory & 64 Mbit PSRAM in the package, 32 Mbit SPI flash \\
+I/O used here & 6 LEDs, 2 buttons, HDMI out, USB-UART and USB-JTAG through the BL702 \\
+Not available & Ethernet, ADC, microphone, any external sensor \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\textbf{USB-UART is the bottleneck for streamed data.} At 115{,}200 baud you get about
+11.5 KB/s. The learn-fpga-amaranth project reports that the onboard USB-UART ``works poorly''
+(\href{https://github.com/bl0x/learn-fpga-amaranth/}{repo}); keep baud rates modest and add a
+checksum to every packet. Sipeed's UART example also notes that the FPGA cannot be programmed
+while the serial port is open (\href{https://www.github.com/sipeed/TangNano-9K-example}{Sipeed examples}).
+
+\section{The 4-hour window: what fits today}\label{sec:fourh}
+
+\subsection*{Fastest toolchain}
+
+\textbf{Install OSS CAD Suite.} It is one download that you extract, with no account or licence,
+and it contains Yosys, nextpnr, Apicula and openFPGALoader, plus SymbiYosys for formal
+checks. The Lushay Labs guide on the Sipeed wiki walks through it, including the VS Code
+extension
+(\href{https://wiki.sipeed.com/hardware/zh/tang/Tang-Nano-9K/examples/lushaylabs/1_installation_getting_started/installation_getting_started.html}{install guide}).
+The only extra step is the USB driver: on Linux a udev fix so openFPGALoader runs without
+root, on Windows a Zadig swap of the JTAG interface (Interface 0) to WinUSB, leaving the
+UART interface alone. Budget 30 to 60 minutes\est.
+
+\textbf{Gowin EDA Education} is free and supports this chip, but it is a full IDE
+(\href{https://wiki.sipeed.com/hardware/en/tang/common-doc/install-the-ide}{Sipeed}). Install it
+only if you need exact ring-oscillator placement: Gowin documents the \texttt{INS\_LOC}
+constraint; the equivalent in the open flow is unconfirmed (Section~\ref{sec:block}).
+For the 4-hour version you can skip placement and accept noisier comparisons.
+
+\textbf{HDMI does not force Gowin EDA.} A PicoRV32 project drove an HDMI text console with
+Yosys, nextpnr and Apicula on this board, after switching from true LVDS buffers to emulated
+ones (\href{https://dev.to/sinhaparth5/i-built-a-small-risc-v-computer-inside-a-tang-nano-9k-fpga-5cbd}{DEV Community}).
+Sipeed's own \texttt{hdmi} example is a cut-down PicoRV32 SoC; its page does not say which
+toolchain it targets. Getting HDMI to work is a real risk inside 3 hours, so plan every idea
+below with a UART fallback.
+
+\subsection*{Ratings}
+
+\fits: the core works in 3 hours with LLM help\est. \tight: possible only in the smallest
+version. \nofit: needs more than a day; the smallest version is a first step, not the project.
+
+\begin{small}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{1.0cm}>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{6.0cm}@{}}
+\toprule
+Idea & Today & Why & Smallest version that fits \\
+\midrule
+\endhead
+\multicolumn{4}{@{}l}{\textit{On-chip physics (Sections~\ref{sec:old} and~\ref{sec:new})}}\\
+Die Thermal Camera & \tight & Many ROs plus HDMI is a lot for 3 h & 16 ROs, 1 heater on a button, counts over UART, live plot on laptop \\
+Chip thermometer & \fits & One RO and a counter & 1 RO, counts over UART, heat the board with your finger \\
+Chip fingerprint (PUF) & \tight & Fair pairs need matched placement & 16 ROs, 8 bits over UART, compare across power cycles \\
+Speed map & \tight & Needs placement constraints & 16 ROs in a row, bar chart on laptop \\
+TRNG & \fits & Few LUTs, checks run on laptop & XOR of 8 ROs, bytes over UART, bias and histogram in Python \\
+Voltage droop scope & \tight & Load must be big enough to show & Button toggles 2{,}000 flip-flops, RO count shows the dip \\
+Hear the chip & \tight & Same as droop, plus streaming & Droop sensor at about 1 kHz over UART, laptop plays it \\
+Covert channel & \tight & Signal is slow and weak & Heater on/off at 1 bit/s, thermometer RO decodes it \\
+Overclock margin finder & \tight & Runtime PLL change is risky & Rebuild at 4 PLL frequencies, count wrong results \\
+Aging lab & \fits & Quick to build, results take days & Two RO groups, log the ratio overnight \\
+Power side-channel & \nofit & Crypto core, capture and analysis & Victim with a secret toggle pattern visible in RO trace \\
+Picosecond ruler (TDC) & \nofit & Calibration takes time & Read out Gowin's IO TDC IP (Gowin EDA only) \\
+Shmoo plot & \nofit & Two-axis sweep and PLL control & Overclock margin finder above \\
+Metastability lab & \nofit & Needs fine phase control & Count synchronizer disagreements at one setting \\
+Clock jitter analyzer & \nofit & Needs a working TDC & None useful in 3 h \\
+PUF attestation & \nofit & Error correction plus protocol & PUF in its smallest version \\
+Hardware Trojan detector & \nofit & Effect may be below noise & None useful in 3 h \\
+\multicolumn{4}{@{}l}{\textit{Beyond sensing (Section~\ref{sec:beyond})}}\\
+Spiking neural network & \fits & Pure logic, no physics risk & 8 neurons, buttons in, LEDs show spikes, raster over UART \\
+Stochastic computing & \tight & Image path and HDMI take time & Multiply two numbers with AND, error vs stream length over UART \\
+Fault attack lab & \nofit & Glitch tuning and a CPU & Glitch a counter, catch wrong increments \\
+Reservoir computer & \nofit & Training loop and tuning & 16-node network, stream its states over UART \\
+\multicolumn{4}{@{}l}{\textit{Display}}\\
+Test pattern generator & \fits & Known pattern, good HDMI test & Colour bars \\
+Monte Carlo $\pi$ & \fits & LFSR and counters & Estimate over UART; HDMI if time \\
+Generative art & \fits & If HDMI works & LFSR patterns \\
+HDMI logic analyzer & \tight & HDMI plus capture & Capture to BRAM, dump over UART \\
+\multicolumn{4}{@{}l}{\textit{Health and security (Sections~\ref{sec:health} and~\ref{sec:sec})}}\\
+Infusion pump controller & \fits & Small FSM, clean formal target & Buttons and LEDs, 2 SymbiYosys properties \\
+Ultrasound beamformer & \nofit & Data generation and delay tables & 4 channels, one scan line over UART \\
+ML-KEM NTT core & \tight & One butterfly is quick; full NTT is not & NTT of one polynomial vs Python over UART; Lean later \\
+Side-channel lab & \nofit & As power side-channel & As above \\
+Root of trust & \nofit & CPU plus crypto plus PUF & None useful in 3 h \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+\section{The building block: a ring-oscillator sensor}\label{sec:block}
+
+\textbf{How it works.} An odd number of inverters in a loop oscillates. Its frequency depends
+on gate delay, which depends on temperature, supply voltage and manufacturing variation.
+Count its edges over a fixed window timed by the 27 MHz crystal; the count is the reading.
+Comparing two identical ROs cancels most of the temperature and voltage effect and leaves
+the manufacturing difference, which is how the PUF works.
+
+\textbf{What to expect.} Published RO-type temperature sensors move by roughly 0.01 to 0.02\%
+per $^\circ$C on 28 nm FPGAs and about 0.1\% per $^\circ$C on 65 to 90 nm parts
+(\href{https://zaguan.unizar.es/record/168576/files/texto_completo.pdf}{Aparicio-T\'ellez et al., 2026}).
+With a 20-bit count, 0.01\% is about 100 counts, so a 1~$^\circ$C change should be visible\est.
+That paper also reports that placement changes the calibration curve and that self-heating
+is a known error source.
+
+\textbf{Cost.} One 5-stage RO is 5 LUTs. Scanning 64 ROs through one shared 20-bit counter
+costs roughly 350 to 500 LUTs\est; one counter per RO costs about 45 LUT/FF each\est.
+
+\textbf{Hard part 1: keeping the loop.} Synthesis treats a combinational loop as a mistake.
+Yosys's \texttt{check} pass reports it as a logic loop
+(\href{https://github.com/lnis-uofu/OpenFPGA/discussions/1427}{OpenFPGA discussion}). Instantiate
+the LUT primitives directly, mark them \texttt{keep}, and confirm in the netlist that the loop
+survived. Gowin's constraints guide shows no keep attribute, so test this first.
+
+\textbf{Hard part 2: placing it by hand.} Gowin's constraint file supports exact placement:
+\texttt{INS\_LOC "lut\_1" R5C10[0][A];} pins a LUT to row 5, column 10, first slice, and
+\texttt{REL\_GROUP} with \texttt{INS\_RLOC} keeps a group's shape when moved
+(\href{https://dl.sipeed.com/fileList/TANG/Nano\%209K/6_Chip_Manual/EN/General\%20Guide/SUG935-1.3E_Gowin\%20Design\%20Physical\%20Constraints\%20User\%20Guide.pdf}{Gowin SUG935}).
+nextpnr has a generic \texttt{BEL} attribute
+(\href{https://github.com/YosysHQ/nextpnr/blob/master/docs/constraints.md}{nextpnr docs}), but how
+it maps to Gowin sites in nextpnr-himbaechel is unconfirmed.
+
+\textbf{Hard part 3: crossing clock domains.} The RO is its own clock. Count in the RO domain
+and pass the result through a Gray-coded or handshake synchronizer; a good first SymbiYosys target.
+
+\textbf{A built-in alternative.} Gowin documents a TDC built from dedicated delay elements in
+the IO blocks, independent of routing and placement, with 30 ps or better on a GW1N-1K
+(\href{https://gowinsemi.com/en/market/white_papers/47/}{Gowin TDC white paper}).
+
+\section{On-chip physics ideas already discussed}\label{sec:old}
+
+\begin{small}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{1.6cm}@{}}
+\toprule
+Idea & What you see on HDMI & LUT4\est & Difficulty \\
+\midrule
+\endhead
+Chip fingerprint (PUF) & A unique bit pattern for this chip, stable across heat & 500--1{,}000 & Medium \\
+Chip thermometer & Live temperature graph from one RO & 100--300 & Easy \\
+Speed map & Heat map of process variation across the die & 400--3{,}000 & Medium \\
+TRNG & Bits from RO jitter, histogram and live test results & 100--500 & Medium \\
+Voltage droop scope & Supply dip plotted when a button starts busy logic & 500--1{,}500 & Medium \\
+Power side-channel & Key bytes of a crypto core recovered on the same chip & 2{,}000--4{,}000 & Hard \\
+Picosecond ruler (TDC) & Time between two edges, calibrated by ROs & 300--1{,}000 & Hard \\
+Overclock margin finder & First frequency where a test circuit fails & 300--800 & Medium \\
+Covert channel & Bits sent between unwired circuits by heat or voltage & 500--1{,}500 & Hard \\
+HDMI logic analyzer & Internal signals drawn as waveforms & 800--1{,}500 & Medium \\
+Test pattern generator & Bars, grids and gradients & 200--400 & Easy \\
+Monte Carlo $\pi$ & Points filling a square, running estimate of $\pi$ & 300--600 & Easy \\
+Generative art & Patterns driven by an LFSR or RO noise & 300--800 & Easy \\
+\bottomrule
+\end{longtable}
+\end{small}
+
+Published anchors: the original RO PUF used 1{,}024 ROs on Virtex-4 chips and measured 46\%
+inter-chip difference with under 0.5\% bit flips from 20 to 120~$^\circ$C
+(\href{https://www.csl.cornell.edu/\%7Esuh/papers/dac07.pdf}{Suh and Devadas, DAC 2007}). An RO
+TRNG with 32 ROs of 13 inverters passed NIST SP 800-22 and SP 800-90B on an Artix-7 with a
+24-LUT noise source (\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC11946209/}{Sensors, 2025}).
+A carry-chain TDC on Spartan-6 reached about 26 ps RMS, calibrated online by an RO next to
+each delay line (\href{https://arxiv.org/pdf/1303.6840}{arXiv 1303.6840}).
+
+\section{Eight new on-chip physics ideas}\label{sec:new}
+
+All eight are \emph{real} measurements of the chip itself. LUT counts are estimates\est.
+
+\subsection*{1. Die Thermal Camera}
+\textbf{Measures:} temperature across the die over time. \textbf{How:} an $8\times8$ grid of ROs plus
+four heater blocks (banks of toggling flip-flops); the buttons pick the heater.
+\textbf{HDMI:} a live heat map and one cell's curve over time, giving the thermal time constant.
+\textbf{Fit:} 64 ROs $\approx$ 400 LUT, heaters 500--1{,}500 FF, HDMI 400--800 LUT, 1--2 BRAM.
+\textbf{Difficulty:} medium. \textbf{Hard part:} heaters must draw enough power; placement must be fixed.
+\textbf{Formal:} SymbiYosys on the scan sequencer and synchronizer.
+
+\subsection*{2. Shmoo plot generator}
+\textbf{Measures:} where a circuit stops working as clock speed and local stress change.
+\textbf{How:} a PLL sweeps a test block's clock while a slow golden copy checks it; a ``power
+virus'' adds supply stress in steps. \textbf{HDMI:} the industry pass/fail grid.
+\textbf{Fit:} 800--1{,}500 LUT, 2--4 multipliers. \textbf{Difficulty:} hard. \textbf{Hard part:} run-time PLL
+changes. \textbf{Formal:} prove the comparator never reports a pass when outputs differ.
+
+\subsection*{3. Aging lab}
+\textbf{Measures:} transistor slow-down under constant use. \textbf{How:} one RO group runs all the
+time, a matched group stays off except when read; log the ratio for days.
+\textbf{HDMI:} the drift curve. \textbf{Fit:} under 500 LUT. \textbf{Difficulty:} easy to build.
+\textbf{Hard part:} the effect may be tiny; there is no known aging data for Gowin parts.
+
+\subsection*{4. Metastability lab}
+\textbf{Measures:} how long a flip-flop takes to settle when sampled at the wrong moment.
+\textbf{How:} sample an RO edge, compare two later copies at different delays, count
+disagreements. \textbf{HDMI:} failure rate against settling time and an estimated MTBF.
+\textbf{Fit:} under 400 LUT. \textbf{Difficulty:} hard. \textbf{Formal:} formal tools cannot model
+metastability, a useful lesson; the synchronizer protocol can still be checked in TLA+ or Quint.
+
+\subsection*{5. Clock jitter analyzer}
+\textbf{Measures:} PLL jitter against the crystal. \textbf{How:} the Gowin IO TDC or a carry-chain TDC
+stamps each edge. \textbf{HDMI:} a live jitter histogram per PLL setting. \textbf{Fit:} 300--1{,}000 LUT,
+1--2 BRAM. \textbf{Difficulty:} hard. \textbf{Hard part:} TDC calibration with random hits.
+
+\subsection*{6. Chip attestation with a PUF key}
+\textbf{Measures:} chip identity under stress. \textbf{How:} PUF bits pass through a fuzzy extractor
+for a stable key; the laptop sends challenges over USB. \textbf{HDMI:} raw bit errors against
+the corrected key, and ``attested / failed''. \textbf{Fit:} 1{,}000--2{,}000 LUT. \textbf{Difficulty:} hard.
+\textbf{Formal:} Lean proof that the decoder corrects up to $t$ errors; TLA+ for the protocol.
+
+\subsection*{7. Hear the chip}
+\textbf{Measures:} supply noise from the chip's own activity. \textbf{How:} the droop sensor is sampled
+at a few kHz and streamed to the laptop, which plays it. \textbf{HDMI:} a live spectrogram.
+\textbf{Fit:} 500--1{,}500 LUT. \textbf{Difficulty:} medium. \textbf{Hard part:} UART limits the sample rate.
+
+\subsection*{8. Hardware Trojan detector}
+\textbf{Measures:} hidden extra logic. \textbf{How:} compare RO delay and power fingerprints of a clean
+design and one with a small Trojan. \textbf{HDMI:} both fingerprints and a verdict.
+\textbf{Fit:} 1{,}000--2{,}500 LUT. \textbf{Difficulty:} hard. \textbf{Formal:} Yosys equivalence checking
+shows the designs differ only where the Trojan was inserted.
+
+\section{Four ideas beyond sensing}\label{sec:beyond}
+
+\subsection*{9. Stochastic computing image filter}
+\textbf{Does:} represents each number as the fraction of 1s in a random bit stream, so one AND
+gate multiplies two independent streams and a multiplexer adds
+(\href{https://web.eecs.umich.edu/~jhayes/AA-WKQ-JPH_Promise-SC_IEEETCAD\%2718.pdf}{Alaghi, Qian and Hayes, 2018}).
+Run a blur or edge filter on an image this way, with streams from the on-chip TRNG or LFSRs.
+\textbf{HDMI:} the filtered image starting as noise and sharpening as more bits arrive;
+256 bits give 8-bit precision, per the same survey. \textbf{Fit:} 32--64 lanes at 1{,}000--2{,}000 LUT;
+a $128\times96$ 8-bit image is 12 KB (6 BRAM) plus per-pixel counters (6 BRAM)\est.
+\textbf{Real vs simulated:} the computation is real; the image is either generated on chip or sent
+once from the laptop. \textbf{Difficulty:} medium. \textbf{Hard part:} correlation. Feeding the same
+stream to both AND inputs gives $x$ instead of $x^2$, so every input needs its own generator;
+the survey also warns that conversion circuits can dominate area.
+\textbf{Formal:} Lean can prove an error bound for your stream generators, for example that a
+counter compared against a bit-reversed counter gives a product within $1/N$.
+
+\subsection*{10. Spiking neural network}
+\textbf{Does:} 64 to 256 leaky integrate-and-fire neurons, updated one at a time by a single
+time-multiplexed unit; a neuron that crosses its threshold fires a spike into an event queue.
+Inputs are the buttons, patterns from the laptop, or TRNG noise. \textbf{HDMI:} a scrolling
+raster of spikes (neuron against time) and one neuron's membrane potential.
+\textbf{Fit:} 1{,}000--2{,}000 LUT, 1--2 multipliers; $128\times128$ 8-bit weights are 128 Kbit
+(7 BRAM)\est. \textbf{Real vs simulated:} all real; input patterns may come from the laptop.
+\textbf{Difficulty:} easy to medium. \textbf{Hard part:} the event queue and fixed-point leak.
+\textbf{Formal:} SymbiYosys proves the queue never drops a spike; Lean proves the membrane
+potential stays inside its bit width for bounded weights. A stretch goal is on-chip
+learning (spike-timing-dependent plasticity). The numbers are estimates, not checked against published
+SNN-on-FPGA figures.
+
+\subsection*{11. Fault attack lab}
+\textbf{Does:} injects clock glitches into a small soft CPU on the same chip to make it skip an
+instruction, then adds a detector. Clock glitching works by shortening a cycle so the logic
+violates its timing; reported effects include skipped instructions, corrupted comparisons
+and bypassed authentication, and some FPGAs now ship hardware clock-integrity monitors
+(\href{https://www.microchip.com/en-us/about/media-center/blog/2026/clock-glitching-as-an-attack-vector}{Microchip, 2026}).
+\textbf{How:} the victim runs ``check PIN, then unlock''. A glitch block combines two PLL outputs
+with a phase offset to insert one short pulse at a chosen cycle after a trigger; the laptop
+sweeps cycle and width. Gowin's \texttt{rPLL} exposes dynamic phase, duty and fine-delay ports
+(\texttt{PSDA}, \texttt{DUTYDA}, \texttt{FDLY}) and there is a \texttt{DCS} clock-select primitive, as
+seen in a working example (\href{https://gist.github.com/juj/200f6e5f989bea0ded50a11a45abe31f}{gist});
+how fine these steps are on the GW1NR-9 needs testing.
+\textbf{HDMI:} a map of outcomes over (cycle, width): normal, skipped, crashed, detected.
+\textbf{Fit:} CPU 1{,}000--4{,}000 LUT, glitch block 200--500, detector 100--300\est.
+\textbf{Difficulty:} hard. \textbf{Hard part:} driving a clean narrow pulse onto a clock net from fabric
+logic; expect tool warnings and a watchdog reset for crashes. This only stresses timing on
+your own board, not voltage. \textbf{Formal:} model a fault as a free ``skip'' input in SymbiYosys
+and prove that a doubled check catches any single skip; prove the detector flags every cycle
+the glitch controller shortens.
+
+\subsection*{12. Physical reservoir computer}
+\textbf{Does:} uses a network of unclocked logic nodes as a chaotic ``reservoir'' and trains only a
+linear readout. A published version built 100 nodes on an Arria 10, each a LUT with
+inverter-pair delay lines between nodes and no clock; the readout was fitted by ridge
+regression on a PC, and it predicted the Mackey-Glass chaotic series at up to 160 MHz
+(\href{https://arxiv.org/pdf/1807.07627}{Canaday et al., 2018}). \textbf{How here:} 32 to 64 nodes,
+states sampled into BRAM and sent over USB, ridge regression in Python, weights loaded back
+for the on-chip readout. \textbf{HDMI:} reservoir state raster, and prediction against truth.
+\textbf{Fit:} about 600 LUT for 64 nodes with short delay chains, plus a 64-weight readout\est.
+\textbf{Real vs simulated:} the reservoir and readout are real; the input series comes from the
+laptop. \textbf{Difficulty:} hard. \textbf{Hard part:} the same loop and placement issues as ROs, and
+results that drift with temperature (use the thermometer to measure it).
+\textbf{Formal:} little for the chaotic part; Lean can bound the readout arithmetic.
+
+\section{Context: where FPGAs are used today}\label{sec:context}
+
+\emph{Background only. None of this is a project for this board.}
+
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}p{2.8cm}Yp{3.2cm}@{}}
+\toprule
+Area & What FPGAs do there & Source \\
+\midrule
+Trading & Preprocess exchange data and check orders; for simple latency-critical trades the
+whole path runs in the FPGA. Transceivers move data in ``low double-digit nanoseconds''. &
+\href{https://www.arista.com/assets/data/pdf/Whitepapers/Trends-in-FPGA-WP.pdf}{Arista, 2018} \\
+Cloud networking & Azure offloads host networking to FPGA SmartNICs, on all new servers since
+late 2015 and over 1 million hosts, with under 15 $\mu$s VM-to-VM latency. &
+\href{https://www.microsoft.com/en-us/research/project/azure-smartnic/}{Microsoft Research} \\
+5G / O-RAN & Radio units use FPGAs for fronthaul packets, low-PHY FFT and PRACH, and digital
+up/down conversion. & \href{https://cdrdv2-public.intel.com/789219/accelerate-open-ran-o-ru-deployments-with-agilex-7-soc-fpga-and-oran-solution-brief.pdf}{Intel brief, c.~2023} \\
+Medical imaging & Ultrasound beamforming, plane-wave imaging at hundreds to 1{,}000 frames per
+second, handheld scanners. Vendor claims. & \href{https://www.amd.com/en/solutions/healthcare/edge/ultrasound.html}{AMD} \\
+Edge AI research & Small accelerators coupled to soft RISC-V cores. & \href{https://ar5iv.arxiv.org/html/2201.01863}{CFU Playground} \\
+Security & Open roots of trust (Caliptra), post-quantum crypto, side-channel and fault research. & Section~\ref{sec:sec} \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+ASIC prototyping and aerospace are also major FPGA markets, though no source is cited for
+them here.
+
+\section{Healthcare projects on this board}\label{sec:health}
+
+Medical devices value FPGAs for predictable timing and parallel signal processing. Here the
+patient side is always \emph{simulated}; processing, display and safety logic are \emph{real}.
+
+\subsection*{H1. Toy ultrasound beamformer}
+\textbf{Real:} delay-and-sum beamforming and image rendering. \textbf{Simulated:} echo data for 8
+channels, generated on the laptop and loaded once (8 channels $\times$ 2{,}048 samples $\times$
+1 byte = 16 KB). \textbf{HDMI:} a B-mode image of point targets that sharpens as you add channels
+with the buttons. \textbf{Fit:} 1{,}500--3{,}000 LUT, 8--16 multipliers, 8--12 BRAM\est.
+\textbf{Difficulty:} hard. \textbf{Hard part:} focus delays need square roots; precompute a table.
+\textbf{Formal:} a Lean bound on the delay error of your integer approximation.
+
+\subsection*{H2. Infusion pump safety controller}
+\textbf{Real:} the controller FSM, buttons as the nurse's controls, LEDs as alarms.
+\textbf{Simulated:} the pump and drip sensor, on the laptop. \textbf{How:} enforce a maximum rate and
+dose, detect a blocked line from missing drip pulses, fail safe. \textbf{HDMI:} rate, dose and
+alarm state. \textbf{Fit:} under 1{,}000 LUT. \textbf{Difficulty:} easy to medium.
+\textbf{Formal:} the best formal target in this document. TLA+ or Quint for the dose rules,
+SymbiYosys for ``never above the limit'' and ``alarm within $N$ cycles of a blocked line''.
+
+\section{Cybersecurity projects on this board}\label{sec:sec}
+
+\textbf{Context.} NIST published ML-KEM, the post-quantum key exchange, as FIPS 203 on 13 August
+2024 (\href{https://csrc.nist.gov/pubs/fips/203/final}{NIST}). Its core is the number-theoretic
+transform (NTT) on 256 coefficients modulo 3{,}329, and recent designs for small FPGAs use no
+DSP blocks or BRAM (\href{https://eprint.iacr.org/2026/2726}{ePrint 2026/2726}). Caliptra is an
+open silicon root of trust for datacenter chips with measured boot, attestation and
+ML-DSA-87 signatures (\href{https://github.com/chipsalliance/Caliptra/blob/main/doc/Caliptra.md}{Caliptra spec}).
+RO and delay-line sensors inside an FPGA can read power well enough to break RSA by simple
+power analysis (\href{https://csg.csail.mit.edu/6.888Yan/FA2020/slides/FPGA-power-side-channel.pdf}{MIT 6.888 slides}).
+The fault attack lab (idea 11) also belongs here.
+
+\subsection*{S1. ML-KEM NTT core checked against Lean}
+\textbf{Real:} NTT, inverse NTT and modular reduction in hardware; test vectors from the laptop.
+\textbf{How:} one butterfly unit, coefficients in BRAM (256 $\times$ 12 bits = 3 Kbit per polynomial).
+\textbf{HDMI:} pass/fail per vector and cycle counts. \textbf{Fit:} 800--2{,}000 LUT, 1--2 multipliers,
+2--4 BRAM\est. \textbf{Difficulty:} medium. \textbf{Formal:} in Lean, define the NTT over
+\texttt{ZMod 3329}, prove the reduction correct for every input in range, and prove or check by
+evaluation that inverse NTT undoes NTT; then check the Verilog against the Lean model.
+
+\subsection*{S2. Side-channel and countermeasure lab}
+\textbf{Real:} everything, on one chip. \textbf{How:} an AES-128 core next to an RO power sensor; traces
+captured in BRAM and sent to the laptop for correlation power analysis; then add masking.
+1{,}000 traces of 256 samples take about 22 s at 115{,}200 baud\est. \textbf{HDMI:} correlation per
+key guess. \textbf{Fit:} 2{,}000--4{,}000 LUT, 4--8 BRAM\est. \textbf{Difficulty:} hard. Attack only your
+own design on your own board.
+
+\subsection*{S3. Root of trust for a soft CPU}
+\textbf{Real:} PUF, crypto and boot check. \textbf{How:} a PUF-derived key authenticates the firmware
+of a soft RISC-V in SPI flash; the CPU stays in reset until the check passes; the laptop
+attests by challenge-response. \textbf{Fit:} 4{,}000--7{,}000 LUT with the CPU\est. \textbf{Difficulty:} hard.
+\textbf{Formal:} TLA+ for ``no instruction runs before the check passes'', SymbiYosys for the reset
+gate, Lean for the fuzzy extractor.
+
+\section{Where formal methods add value}
+
+\begin{small}
+\begin{tabularx}{\linewidth}{@{}p{3.2cm}Y@{}}
+\toprule
+Tool & Best targets in this document \\
+\midrule
+SymbiYosys & Synchronizers, scan sequencers, spike queue, shmoo comparator, pump limits,
+fault-skip model, CPU reset gate \\
+Lean 4 & NTT and modular reduction, stochastic-stream error bounds, membrane-potential bounds,
+fuzzy-extractor decoding, beamformer delay error \\
+TLA+ / Quint & Challenge-response and boot protocols, pump dose rules, alarm deadlines \\
+Nothing & The physics itself: metastability, aging, heat, noise and chaos must be measured \\
+\bottomrule
+\end{tabularx}
+\end{small}
+
+\section{Build order}\label{sec:plan}
+
+\textbf{Today, 4 hours: small Die Thermal Camera.}
+\begin{enumerate}
+  \item \textbf{Hour 1:} install OSS CAD Suite and the USB driver fix; build and load a blinky.
+  \item \textbf{Hour 2:} UART that sends a counter; then one RO with \texttt{keep} and a 20-bit
+        counter over a 27 MHz window; confirm in the netlist that the loop survived.
+  \item \textbf{Hour 3:} 16 ROs scanned through one counter, plus a heater bank on a button;
+        a Python script plots all 16 live.
+  \item \textbf{Hour 4:} press the button and watch the nearest ROs slow down; if time is left,
+        add HDMI bars or one SymbiYosys property on the scan sequencer.
+\end{enumerate}
+
+\textbf{Fallback:} if the RO loop will not survive synthesis by the end of hour 2, switch to the
+spiking neural network (8 neurons, buttons in, LEDs out).
+
+\textbf{Later:} place an $8\times8$ grid with \texttt{INS\_LOC} in Gowin EDA, draw the HDMI heat map,
+then pair ROs into a PUF, add the droop scope, and move on to the side-channel or fault labs.
+For health or security, start with the pump controller (H2) or the NTT core (S1).
+
+\end{document}

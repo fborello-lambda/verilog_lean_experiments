@@ -1,5 +1,10 @@
 # Tang Nano 9K experiments
 
+These ideas were planned, built and tried on the board in one afternoon, on 22 December 2026.
+The plan is in [tang-nano-9k-ideas.pdf](tang-nano-9k-ideas.pdf)
+([source](tang-nano-9k-ideas.tex)), and [RESULTS.md](RESULTS.md) says what the board showed.
+Not every idea was built, and not every project has a recorded result.
+
 Small FPGA projects for the Sipeed Tang Nano 9K, built with the open toolchain
 (Yosys, nextpnr, Apicula, openFPGALoader) and checked with Lean 4 and SymbiYosys.
 
@@ -63,5 +68,6 @@ Redraw one with `make placement` inside the project after changing it.
 | `projects/NN_name/` | One self-contained experiment each |
 | `tools/` | Setup scripts |
 | `tests/` | Tests for the git hooks |
+| `tang-nano-9k-ideas.*` | The idea list the session started from |
 
 Conventions for people and agents are in [AGENTS.md](AGENTS.md).
